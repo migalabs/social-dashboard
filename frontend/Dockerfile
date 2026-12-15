@@ -3,16 +3,20 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY . .
-# Both are compiled into the bundle. The defaults serve the dashboard under /social on whatever host serves the page:
-# the API base is a path, not a URL, so the browser calls /social/api/... on that same host (the proxy sends /social/api/*
-# to the backend). Moving the dashboard to another host needs no rebuild; another path does (both values change).
-ARG VITE_API_BASE_URL=/social
+# Both are compiled into the bundle. The dashboard is internal (reached over the tailnet or an SSH tunnel), so it serves
+# at the ROOT of its own origin, not under /social. The API base is the relative path /api, so the browser calls /api/...
+# on the same host that served the page; the nginx config below proxies /api/* to the backend. No host and no CORS in the
+# bundle. (Serving under a sub-path again would mean changing both values and rebuilding.)
+ARG VITE_API_BASE_URL=/api
 ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
-ARG BASE_PATH=/social/
+ARG BASE_PATH=/
 ENV BASE_PATH=${BASE_PATH}
 RUN npm run build
 
 FROM nginx:1.30.9-alpine AS runner
 COPY --from=build /app/dist /usr/share/nginx/html
+# Serve the SPA at the root and proxy /api/* to ml-social-backend:4000 (same origin, no CORS). Replaces nginx's default
+# server block so the frontend container is self-contained: one port serves the UI and the API.
+COPY default.conf /etc/nginx/conf.d/default.conf
 EXPOSE 80
 CMD ["nginx", "-g", "daemon off;"]
