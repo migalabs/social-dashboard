@@ -4,10 +4,10 @@ COPY package*.json ./
 RUN npm ci
 COPY . .
 # Both are compiled into the bundle. The dashboard is internal (reached over the tailnet or an SSH tunnel), so it serves
-# at the ROOT of its own origin, not under /social. The API base is the relative path /api, so the browser calls /api/...
-# on the same host that served the page; the nginx config below proxies /api/* to the backend. No host and no CORS in the
-# bundle. (Serving under a sub-path again would mean changing both values and rebuilding.)
-ARG VITE_API_BASE_URL=/api
+# at the ROOT of its own origin, not under /social. The app builds its API URLs as `${VITE_API_BASE_URL}/api/...`, so the
+# base is EMPTY: the browser then calls /api/... on the same host that served the page, and the nginx config below proxies
+# /api/* to the backend. No host and no CORS in the bundle. (A sub-path again = set the base to that prefix and rebuild.)
+ARG VITE_API_BASE_URL=
 ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
 ARG BASE_PATH=/
 ENV BASE_PATH=${BASE_PATH}
