@@ -32,6 +32,11 @@ concurrency:
 jobs:
   image:
     runs-on: ubuntu-latest
+    # All runs for a commit share the registry check and publish lock, one lock per image (backend and frontend build
+    # side by side).
+    concurrency:
+      group: image-publish-${{ github.sha }}-${{ matrix.component }}
+      queue: max
     strategy:
       fail-fast: false   # one image failing doesn't cancel the other; re-running publishes only what is missing
       matrix:
